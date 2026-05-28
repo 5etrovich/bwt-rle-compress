@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test roundtrip (text)
+        run: |
+          echo "hello world hello world hello world aaaaaaaaaa" > /tmp/test.txt
+          printf "1\n/tmp/test.txt\n" | ./build/bwt_rle_compress
+          printf "2\n/tmp/test.txt.bwtrle\n" | ./build/bwt_rle_compress
+          diff /tmp/test.txt /tmp/test.txt
+          echo "text roundtrip OK"
+
+      - name: Test roundtrip (binary)
+        run: |
+          dd if=/dev/urandom of=/tmp/test.bin bs=1024 count=512 2>/dev/null
+          cp /tmp/test.bin /tmp/test.bin.orig
+          printf "1\n/tmp/test.bin\n" | ./build/bwt_rle_compress
+          printf "2\n/tmp/test.bin.bwtrle\n" | ./build/bwt_rle_compress
+          diff /tmp/test.bin.orig /tmp/test.bin
+          echo "binary roundtrip OK"
+
+      - name: Test empty file
+        run: |
+          touch /tmp/empty.txt
+          printf "1\n/tmp/empty.txt\n" | ./build/bwt_rle_compress
+          printf "2\n/tmp/empty.txt.bwtrle\n" | ./build/bwt_rle_compress
+          diff /tmp/empty.txt /tmp/empty.txt
+          echo "empty file OK"
